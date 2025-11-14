@@ -32,7 +32,7 @@ YQ_VERSION = v4.47.1
 BLUE_ICON_PATH = "./config/assets/medik8s_blue_icon.png"
 
 # IMAGE_REGISTRY used to indicate the registery/group for the operator, bundle and catalog
-IMAGE_REGISTRY ?= quay.io/medik8s
+IMAGE_REGISTRY ?= quay.io/jcanocan
 export IMAGE_REGISTRY
 
 # When no version is set, use latest as image tags
@@ -233,11 +233,11 @@ run: manifests generate fmt vet ## Run a controller from your host.
 
 .PHONY: docker-build
 docker-build: test-no-verify ## Build docker image with the manager.
-	docker build -t ${IMG} .
+	podman build -t ${IMG} .
 
 .PHONY: docker-push
 docker-push: ## Push docker image with the manager.
-	docker push ${IMG}
+	podman push ${IMG}
 
 ##@ Deployment
 
@@ -406,7 +406,7 @@ bundle-validate: operator-sdk ## Validate the bundle directory with additional v
 
 .PHONY: bundle-build
 bundle-build: bundle bundle-update ## Build the bundle image.
-	docker build -f bundle.Dockerfile -t $(BUNDLE_IMG) .
+	podman build -f bundle.Dockerfile -t $(BUNDLE_IMG) .
 
 .PHONY: bundle-push
 bundle-push: ## Push the bundle image.
@@ -471,7 +471,7 @@ catalog-build: opm ## Build a file-based catalog image.
 	$(OPM) render ${BUNDLE_IMG} --output yaml >> ${CATALOG_INDEX}
 	$(MAKE) add_channel_entry_for_the_bundle
 	$(OPM) validate ${CATALOG_DIR}
-	docker build . -f ${CATALOG_DOCKERFILE} -t ${CATALOG_IMG}
+	podman build . -f ${CATALOG_DOCKERFILE} -t ${CATALOG_IMG}
 	# Clean up the catalog directory and Dockerfile
 	rm -r ${CATALOG_DIR} ${CATALOG_DOCKERFILE}
 
@@ -495,7 +495,7 @@ container-build: docker-build bundle-build ## Build containers
 
 .PHONY: bundle-build-community
 bundle-build-community: bundle-community ## Run bundle community changes in CSV, and then build the bundle image.
-	docker build -f bundle.Dockerfile -t $(BUNDLE_IMG) .
+	podman build -f bundle.Dockerfile -t $(BUNDLE_IMG) .
 
 .PHONY: container-build-community
 container-build-community: docker-build bundle-build-community ## Build containers for community

@@ -21,7 +21,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"slices"
 	"time"
 
 	"github.com/go-logr/logr"
@@ -55,10 +54,11 @@ const (
 	errorFailGettingSecret         = "failed to get secret `%s` at namespace `%s`: %w"
 	errorUnsupportedAction         = "FAR doesn't support any other action than reboot and off"
 
-	parameterActionName         = "--" + actionName
-	actionName                  = "action"
-	parameterRebootActionValue  = "reboot"
-	parameterOffActionValue     = "off"
+	parameterActionName        = "--" + actionName
+	actionName                 = "action"
+	parameterRebootActionValue = "reboot"
+	parameterOffActionValue    = "off"
+	//parameterDefaultActionValue = parameterOffActionValue
 	parameterDefaultActionValue = parameterRebootActionValue
 )
 
@@ -192,7 +192,7 @@ func (r *FenceAgentsRemediationReconciler) Reconcile(ctx context.Context, req ct
 		commonEvents.NormalEvent(r.Recorder, node, utils.EventReasonAddRemediationTaint, utils.EventMessageAddRemediationTaint)
 	}
 
-	if meta.IsStatusConditionTrue(far.Status.Conditions, commonConditions.ProcessingType) &&
+	/*if meta.IsStatusConditionTrue(far.Status.Conditions, commonConditions.ProcessingType) &&
 		!meta.IsStatusConditionTrue(far.Status.Conditions, utils.FenceAgentActionSucceededType) {
 		// The remeditation has already been processed, thus we can begin with executing the FA for the node
 
@@ -217,6 +217,21 @@ func (r *FenceAgentsRemediationReconciler) Reconcile(ctx context.Context, req ct
 		r.Log.Info("Execute the fence agent", "Fence Agent", far.Spec.Agent, "Node Name", node.Name, "FAR uid", far.GetUID(), "Parameters", slices.Collect(maps.Keys(faParams)))
 		r.Executor.AsyncExecute(ctx, far.GetUID(), cmd, far.Spec.RetryCount, far.Spec.RetryInterval.Duration, far.Spec.Timeout.Duration)
 		commonEvents.NormalEvent(r.Recorder, far, utils.EventReasonFenceAgentExecuted, utils.EventMessageFenceAgentExecuted)
+		return emptyResult, nil
+	}*/
+
+	if meta.IsStatusConditionTrue(far.Status.Conditions, commonConditions.ProcessingType) &&
+		!meta.IsStatusConditionTrue(far.Status.Conditions, utils.FenceAgentActionSucceededType) {
+
+		if node.Spec.Taints != nil {
+			for _, condition := range node.Status.Conditions {
+				if condition.Type == "TestCondition" {
+					r.Log.Info("TestCondition is present on the node", "Node Name", node.Name)
+					utils.UpdateConditions(utils.FenceAgentSucceeded, far, r.Log)
+					return emptyResult, nil
+				}
+			}
+		}
 		return emptyResult, nil
 	}
 
